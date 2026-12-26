@@ -5,8 +5,14 @@ import { useRoute } from 'vitepress'
 const API = 'https://api.wloczlw.tech'
 const route = useRoute()
 
-const isArticle = computed(() => /^\/posts\/.+/.test(route.path) && route.path !== '/posts/')
-const pagePath = computed(() => route.path.replace(/\.html$/, '').replace(/\/$/, '') || '/')
+const isArticle = computed(() => (/^\/posts\/.+/.test(route.path) && route.path !== '/posts/') || route.path.startsWith('/article'))
+const pagePath = computed(() => {
+  if (route.path.startsWith('/article') && typeof location !== 'undefined') {
+    const slug = new URLSearchParams(location.search).get('slug') || ''
+    return '/article/' + slug
+  }
+  return route.path.replace(/\.html$/, '').replace(/\/$/, '') || '/'
+})
 
 const views = ref(null)
 const likes = ref(null)

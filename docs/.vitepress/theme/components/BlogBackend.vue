@@ -55,18 +55,31 @@ async function load() {
   }
 }
 
+const liking = ref(false)
 async function like() {
-  if (liked.value) return
-  liked.value = true
-  localStorage.setItem(likeKey(), '1')
+  if (liking.value) return
+  liking.value = true
+  const next = !liked.value
+  const prevLikes = likes.value
+  liked.value = next
+  if (likes.value !== null) likes.value = Math.max(likes.value + (next ? 1 : -1), 0)
   try {
     const res = await fetch(API + '/api/like', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: pagePath.value })
+      body: JSON.stringify({ path: pagePath.value, action: next ? 'like' : 'unlike' })
     })
-    if (res.ok) likes.value = (await res.json()).likes
-  } catch (e) { /* keep optimistic state */ }
+    if (!res.ok) throw new Error('like failed')
+    likes.value = (await res.json()).likes
+    if (next) localStorage.setItem(likeKey(), '1')
+    else localStorage.removeItem(likeKey())
+  } catch (e) {
+    liked.value = !next
+    likes.value = prevLikes
+    message.value = '操作失败，检查一下网络再试。'
+  } finally {
+    liking.value = false
+  }
 }
 
 async function submit() {
@@ -115,7 +128,7 @@ watch(() => route.path, load)
   <section v-if="isArticle" class="blog-backend">
     <div class="bb-stats">
       <span v-if="views !== null" class="bb-views">阅读 {{ views }}</span>
-      <button class="bb-like" :class="{ liked }" :disabled="liked" @click="like">
+      <button class="bb-like" :class="{ liked }" :disabled="liking" :title="liked ? '再点一次取消' : '点赞'" @click="like">
         <span class="bb-heart">{{ liked ? '♥' : '♡' }}</span>
         {{ liked ? '已赞' : '点赞' }}<span v-if="likes !== null"> {{ likes }}</span>
       </button>
@@ -180,7 +193,7 @@ watch(() => route.path, load)
 .bb-like.liked {
   background: var(--vp-c-brand-1);
   color: #f7f1e3;
-  cursor: default;
+  cursor: pointer;
 }
 .bb-heart { font-size: 16px; line-height: 1; }
 .bb-title {

@@ -10,11 +10,18 @@ function esc(s) {
 }
 function inline(s) {
   return esc(s)
+    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, (m, alt, url) => {
+      const ext = (url.split('?')[0].split('.').pop() || '').toLowerCase()
+      if (['mp4', 'webm', 'mov'].includes(ext))
+        return `<video src="${url}" controls preload="metadata" style="max-width:100%;border-radius:8px"></video>`
+      if (['mp3', 'm4a', 'ogg', 'wav'].includes(ext))
+        return `<audio src="${url}" controls preload="metadata" style="width:100%"></audio>`
+      return `<img src="${url}" alt="${alt}" loading="lazy" style="max-width:100%;border-radius:8px">`
+    })
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, '<img src="$2" alt="$1" style="max-width:100%">')
 }
 function renderMd(md) {
   const lines = md.split('\n')

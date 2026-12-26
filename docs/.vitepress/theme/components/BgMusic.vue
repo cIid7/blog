@@ -4,9 +4,9 @@ const playing = ref(false)
 let audio = null
 function ensure() {
   if (!audio) {
-    audio = new Audio('https://api.wloczlw.tech/media/bgm-ambient.mp3')
+    audio = new Audio('https://api.wloczlw.tech/media/bgm-ambient-v2.mp3')
     audio.loop = true
-    audio.volume = 0.5
+    audio.volume = 0.7
     audio.preload = 'none'
   }
   return audio
